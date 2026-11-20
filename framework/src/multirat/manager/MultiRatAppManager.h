@@ -30,6 +30,9 @@ class MultiRatAppManager : public omnetpp::cSimpleModule
   public:
     RatId getActiveRat() const { return current_; }
     long getSwitchCount() const { return handoverTotal_; }  // completed switches so far
+    // True only with handoverInterrupts=true and only for the duration of a pending switch:
+    // the car's radio is down (break-before-make), so neither sending nor receiving is possible.
+    bool isHandoverInterrupting() const { return handoverInterrupts_ && inHandover_; }
     virtual ~MultiRatAppManager();
 
     // --- for the vehicle's traffic and probe apps ---
@@ -100,6 +103,7 @@ class MultiRatAppManager : public omnetpp::cSimpleModule
     double handoverExecDelay_ = 0.05;
     double handoverDelayPerRat_[(int)RatId::COUNT] = {0};
     double pingPongWindow_ = 2.0;
+    bool handoverInterrupts_ = false;
 
     // state
     RatId current_ = RatId::NONE;

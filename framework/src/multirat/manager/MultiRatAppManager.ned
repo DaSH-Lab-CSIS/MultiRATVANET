@@ -35,6 +35,12 @@ simple MultiRatAppManager
         // the stacks do not simulate (e.g. IP mobility). 0 = the switch costs only what the
         // simulated stacks cost.
         double handoverExecDelay @unit(s) = default(0s);
+        // Default off. With handoverExecDelay > 0, the default route stays on the old RAT for
+        // the whole gap, so nothing is actually interrupted: a switch costs nothing and no value
+        // of handoverExecDelay can change a delivery outcome. Set true to make the gap real:
+        // break-before-make, so the car can neither send nor receive for its duration, and
+        // traffic that would cross it is lost rather than queued (see MultiRatTrafficApp).
+        bool handoverInterrupts = default(false);
         double pingPongWindow @unit(s) = default(2s);
         double startTime @unit(s) = default(1s);   // after the car appears; plus a random phase within decisionInterval
         // CSV with one row per decision (position, what each RAT measured, the choice and the

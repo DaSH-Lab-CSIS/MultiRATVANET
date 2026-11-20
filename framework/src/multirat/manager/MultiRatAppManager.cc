@@ -63,6 +63,7 @@ void MultiRatAppManager::initialize(int stage)
     if (stage == inet::INITSTAGE_LOCAL) {
         decisionInterval_ = par("decisionInterval").doubleValue();
         handoverExecDelay_ = par("handoverExecDelay").doubleValue();
+        handoverInterrupts_ = par("handoverInterrupts").boolValue();
         handoverDelayPerRat_[(int)RatId::DSRC] = par("dsrcHandoverDelay").doubleValue();
         handoverDelayPerRat_[(int)RatId::WIFI] = par("wifiHandoverDelay").doubleValue();
         handoverDelayPerRat_[(int)RatId::LTE]  = par("lteHandoverDelay").doubleValue();

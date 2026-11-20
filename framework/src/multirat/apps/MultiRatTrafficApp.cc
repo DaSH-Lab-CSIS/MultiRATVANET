@@ -118,6 +118,14 @@ void MultiRatTrafficApp::sendPacket()
         epochStartTime = simTime();
     }
 
+    // Break-before-make: the radio is down for the gap, so this request never reaches the
+    // wire. Held, it would blow the deadline anyway (safety is 100ms), so it is lost outright,
+    // not queued. Nothing is counted as sent and no reply is expected for it.
+    if (manager && manager->isHandoverInterrupting()) {
+        ++sentDroppedGap;
+        return;
+    }
+
     const auto& payload = makeShared<MultiRatPayload>();
     payload->setChunkLength(B(par("messageLength")));
     payload->setCarId(getContainingNode(this)->getId());
@@ -165,6 +173,14 @@ void MultiRatTrafficApp::sendPacket()
 // A reply from the server: for the car, the only sign of how the class is doing.
 void MultiRatTrafficApp::socketDataArrived(UdpSocket *, Packet *packet)
 {
+    // Break-before-make: the radio is down, so a reply arriving mid-gap is lost regardless of
+    // which route the server thought it was using - the server has no idea a handover is
+    // happening on the car's side.
+    if (manager && manager->isHandoverInterrupting()) {
+        ++repliesDroppedGap;
+        delete packet;
+        return;
+    }
     auto payload = packet->peekAtFront<MultiRatPayload>();
     if (payload->getReply()) {
         simtime_t delay = simTime() - payload->getRequestTime();
@@ -188,6 +204,8 @@ void MultiRatTrafficApp::finish()
     recordScalar("repliesReceived", repliesReceived);
     recordScalar("repliesWithinDeadline", repliesWithinDeadline);
     recordScalar("replyDeadline", deadline.dbl(), "s");
+    recordScalar("sentDroppedGap", sentDroppedGap);
+    recordScalar("repliesDroppedGap", repliesDroppedGap);
     ApplicationBase::finish();
 }
 

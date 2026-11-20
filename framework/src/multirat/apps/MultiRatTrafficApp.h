@@ -43,6 +43,10 @@ class MultiRatTrafficApp : public inet::ApplicationBase, public inet::UdpSocket:
     long repliesExpected = 0;
     long repliesReceived = 0;
     long repliesWithinDeadline = 0;
+    // With handoverInterrupts=true: requests this app never got to send, and replies that
+    // arrived while the car's radio was down, because a switch was in progress either way.
+    long sentDroppedGap = 0;
+    long repliesDroppedGap = 0;
 
     omnetpp::simsignal_t packetSentSignal = -1;
     omnetpp::simsignal_t replyReceivedSignal = -1;
