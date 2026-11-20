@@ -473,7 +473,10 @@ void MultiRatAppManager::applyHandover()
 
     emit(handoverCountSignal_, (long)1);
     emit(handoverLatencySignal_, handoverDelay);
-    emit(outageTimeSignal_, handoverDelay);
+    // Only a real outage when handoverInterrupts is on: otherwise the data flow never actually
+    // stopped (the old route carried it the whole time), so there is nothing to report here.
+    if (handoverInterrupts_)
+        emit(outageTimeSignal_, handoverDelay);
     emit(activeRatSignal_, (long)ratIndex(current_));
     EV_INFO << "Handover complete -> " << ratName(current_)
             << " (measured delay " << handoverDelay << "s)" << endl;

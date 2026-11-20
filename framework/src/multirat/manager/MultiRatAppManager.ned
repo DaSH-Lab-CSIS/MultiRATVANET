@@ -92,7 +92,7 @@ simple MultiRatAppManager
         @signal[handoverPair](type=long);     // fromRat*10 + toRat
         @signal[pingPong](type=long);         // 1 per detected ping-pong
         @signal[activeRat](type=long);        // current RAT index over time
-        @signal[outageTime](type=double);     // s, same as handoverLatency; real interruption: MultiRatSink
+        @signal[outageTime](type=double);     // s, only emitted when handoverInterrupts is true: the real gap duration
         @signal[decisionCount](type=long);    // 1 per policy evaluation
         @signal[handoverFailed](type=long);   // 1 per aborted handover (target lost)
         @signal[decisionRejected](type=long); // 1 per policy answer naming a RAT that was not in range
