@@ -120,9 +120,11 @@ void MultiRatTrafficApp::sendPacket()
 
     // Break-before-make: the radio is down for the gap, so this request never reaches the
     // wire. Held, it would blow the deadline anyway (safety is 100ms), so it is lost outright,
-    // not queued. Nothing is counted as sent and no reply is expected for it.
+    // not queued. It still counts against repliesExpected: the request was due, and nothing
+    // came back, so it is a missed deadline like any other loss, not a withdrawn request.
     if (manager && manager->isHandoverInterrupting()) {
         ++sentDroppedGap;
+        repliesExpected += replyCount;
         return;
     }
 
