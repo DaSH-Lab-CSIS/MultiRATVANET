@@ -160,6 +160,13 @@ def summarize(config, scalars, stats, sim_time):
             cls.setdefault(int(m.group(1)), {}).setdefault("sent", 0)
             cls[int(m.group(1))]["sent"] += v
             continue
+        if m and name == "sentDroppedGap":
+            # a request the car never got to send (radio down mid-handover) is still due: it
+            # counts toward "sent" for the car-to-server classes (safety) even though it never
+            # reached the wire, so the server's silence on it correctly reads as a miss.
+            cls.setdefault(int(m.group(1)), {}).setdefault("sent", 0)
+            cls[int(m.group(1))]["sent"] += v
+            continue
         if m and name in CAR_REPLY_SCALARS:
             # request-and-reply traffic: what came back to the cars (summed over cars)
             c = cls.setdefault(int(m.group(1)), {})
