@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <typeinfo>
 
 #include "inet/mobility/contract/IMobility.h"
@@ -254,10 +255,22 @@ void RatCoverageMonitor::refresh()
         m.probeRttMeanMs = pr.meanRttMs;
         m.probeLoss = pr.loss;
         m.probeAge = pr.lastEchoTime >= 0 ? simTime().dbl() - pr.lastEchoTime : -1.0;
+        // B3 diagnostic: usability before the probe-echo override, so a transition below can be
+        // attributed to coverage/SINR (this term) or echo freshness (the override just after it).
+        bool coverageUsableNow = m.inRange;
         // usable only if the server has answered over this RAT lately: the link can be up and
         // the signal good while nothing gets through
         if (requireProbeEcho_ && !(m.probeAge >= 0 && m.probeAge <= probeMaxAge_))
             m.inRange = false;
+        if (m.inRange != diagFinalUsable_[i]) {
+            const char *term = coverageUsableNow != diagCoverageUsable_[i] ? "coverage/SINR"
+                              : "echo-freshness";
+            std::fprintf(stderr, "B3_USABILITY %s rat=%s t=%.3f %d->%d term=%s\n",
+                         getFullPath().c_str(), ratName((RatId)i), simTime().dbl(),
+                         (int)diagFinalUsable_[i], (int)m.inRange, term);
+        }
+        diagCoverageUsable_[i] = coverageUsableNow;
+        diagFinalUsable_[i] = m.inRange;
         if (m.inRange) {
             InputStats &st = inputStats_[i];
             ++st.n;

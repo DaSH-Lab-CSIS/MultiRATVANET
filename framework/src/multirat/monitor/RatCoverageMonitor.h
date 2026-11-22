@@ -117,6 +117,11 @@ class  RatCoverageMonitor : public omnetpp::cSimpleModule, public omnetpp::cList
     ProbeState probe_[(int)RatId::COUNT];
     bool requireProbeEcho_ = false;
     double probeMaxAge_ = 0.5;
+    // B3 diagnostic (not a fix): which of usability's two terms flipped at each transition -
+    // coverage/SINR (applyMeasurement's own fresh+linked+sinr test) or echo freshness (the
+    // requireProbeEcho_/probeMaxAge_ override below). Not persisted or reset elsewhere.
+    bool diagCoverageUsable_[(int)RatId::COUNT] = { false, false, false, false, false };
+    bool diagFinalUsable_[(int)RatId::COUNT] = { false, false, false, false, false };
     double minSinrDb_[(int)RatId::COUNT];
     double uplinkOffsetDb_[(int)RatId::COUNT];  // cellular: cell power - car power (dB)
     double inRangeHysteresisDb_ = 2;
