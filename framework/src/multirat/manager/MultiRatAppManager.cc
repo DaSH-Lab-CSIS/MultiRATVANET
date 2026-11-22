@@ -280,15 +280,53 @@ void MultiRatAppManager::updateClassRats()
     for (auto &entry : classes_) {
         ClassState &c = entry.second;
         RatId rat = c.overrideRat != RatId::NONE ? c.overrideRat : current_;
-        if (rat == c.rat)
+        if (rat == c.rat || (c.inHandover && rat == c.pendingRat))
             continue;
-        if (c.rat != RatId::NONE) {
-            c.residency[ratIndex(c.rat)] += now - c.since;
-            ++c.switches;
+        if (!handoverInterrupts_) {
+            applyClassRat(c, rat, now);
+            continue;
         }
-        c.rat = rat;
-        c.since = now;
+        if (c.inHandover)
+            continue; // a switch is already in flight for this class; let it land first
+        initiateClassHandover(entry.first, c, rat);
     }
+}
+
+// The pre-existing behavior: the class's RAT changes right away, no cost. Used whenever
+// handoverInterrupts_ is off, so flag-off runs stay bit-identical to before this change.
+void MultiRatAppManager::applyClassRat(ClassState &c, RatId rat, double now)
+{
+    if (c.rat != RatId::NONE) {
+        c.residency[ratIndex(c.rat)] += now - c.since;
+        ++c.switches;
+    }
+    c.rat = rat;
+    c.since = now;
+}
+
+// Same break-before-make gap as the default RAT's initiateHandover/applyHandover, but scoped to
+// one traffic class: the class stops following its old RAT without yet following the new one,
+// for handoverExecDelay_, during which MultiRatTrafficApp drops its traffic (see
+// isClassHandoverInterrupting). Only reachable when handoverInterrupts_ is true.
+void MultiRatAppManager::initiateClassHandover(const std::string &trafficClass, ClassState &c, RatId rat)
+{
+    c.pendingRat = rat;
+    c.inHandover = true;
+    if (!c.applyTimer)
+        c.applyTimer = new cMessage(("classApplyHandover:" + trafficClass).c_str());
+    scheduleAt(simTime() + handoverExecDelay_, c.applyTimer);
+}
+
+void MultiRatAppManager::applyClassHandover(const std::string &trafficClass, ClassState &c)
+{
+    double now = simTime().dbl();
+    applyClassRat(c, c.pendingRat, now);
+    c.inHandover = false;
+    c.pendingRat = RatId::NONE;
+    // The policy (or the default RAT) may have moved on again while this was in flight.
+    RatId wanted = c.overrideRat != RatId::NONE ? c.overrideRat : current_;
+    if (wanted != c.rat)
+        initiateClassHandover(trafficClass, c, wanted);
 }
 
 void MultiRatAppManager::registerTrafficClass(const std::string &trafficClass)
@@ -526,7 +564,16 @@ void MultiRatAppManager::handleMessage(cMessage *msg)
         applyHandover();
     }
     else {
-        delete msg;
+        bool handled = false;
+        for (auto &entry : classes_) {
+            if (entry.second.applyTimer == msg) {
+                applyClassHandover(entry.first, entry.second);
+                handled = true;
+                break;
+            }
+        }
+        if (!handled)
+            delete msg;
     }
 }
 
@@ -579,6 +626,8 @@ MultiRatAppManager::~MultiRatAppManager()
 {
     cancelAndDelete(decisionTimer_);
     cancelAndDelete(applyTimer_);
+    for (auto &entry : classes_)
+        cancelAndDelete(entry.second.applyTimer);
 }
 
 } // namespace multiratvanet

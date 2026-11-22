@@ -122,7 +122,7 @@ void MultiRatTrafficApp::sendPacket()
     // wire. Held, it would blow the deadline anyway (safety is 100ms), so it is lost outright,
     // not queued. It still counts against repliesExpected: the request was due, and nothing
     // came back, so it is a missed deadline like any other loss, not a withdrawn request.
-    if (manager && manager->isHandoverInterrupting()) {
+    if (manager && (manager->isHandoverInterrupting() || manager->isClassHandoverInterrupting(trafficClass))) {
         ++sentDroppedGap;
         repliesExpected += replyCount;
         return;
@@ -178,7 +178,7 @@ void MultiRatTrafficApp::socketDataArrived(UdpSocket *, Packet *packet)
     // Break-before-make: the radio is down, so a reply arriving mid-gap is lost regardless of
     // which route the server thought it was using - the server has no idea a handover is
     // happening on the car's side.
-    if (manager && manager->isHandoverInterrupting()) {
+    if (manager && (manager->isHandoverInterrupting() || manager->isClassHandoverInterrupting(trafficClass))) {
         ++repliesDroppedGap;
         delete packet;
         return;

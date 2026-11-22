@@ -33,6 +33,11 @@ class MultiRatAppManager : public omnetpp::cSimpleModule
     // True only with handoverInterrupts=true and only for the duration of a pending switch:
     // the car's radio is down (break-before-make), so neither sending nor receiving is possible.
     bool isHandoverInterrupting() const { return handoverInterrupts_ && inHandover_; }
+    // Same, for a class's own RAT override switch (independent of the default RAT's handover).
+    bool isClassHandoverInterrupting(const std::string &trafficClass) const {
+        auto it = classes_.find(trafficClass);
+        return handoverInterrupts_ && it != classes_.end() && it->second.inHandover;
+    }
     virtual ~MultiRatAppManager();
 
     // --- for the vehicle's traffic and probe apps ---
@@ -93,8 +98,16 @@ class MultiRatAppManager : public omnetpp::cSimpleModule
         double since = 0.0;
         double residency[(int)RatId::COUNT] = {0};
         TrafficCounters window, total;
+        // per-class handover, mirroring the default RAT's path; used only when
+        // handoverInterrupts_ is true - otherwise rat changes apply immediately as before.
+        RatId pendingRat = RatId::NONE;
+        bool inHandover = false;
+        omnetpp::cMessage *applyTimer = nullptr;
     };
     std::map<std::string, ClassState> classes_;
+    void applyClassRat(ClassState &c, RatId rat, double now);         // immediate apply (handoverInterrupts_ off)
+    void initiateClassHandover(const std::string &trafficClass, ClassState &c, RatId rat);
+    void applyClassHandover(const std::string &trafficClass, ClassState &c);
 
     std::string ifaceName_[(int)RatId::COUNT];
     std::string gateway_[(int)RatId::COUNT];
