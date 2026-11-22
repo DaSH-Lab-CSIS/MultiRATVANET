@@ -53,7 +53,7 @@ class MultiRatAppManager : public omnetpp::cSimpleModule
     bool getRatRoute(RatId rat, int &interfaceId, inet::Ipv4Address &gateway) const;
     // What the vehicle sees of its own traffic: requests it sent and replies that came back.
     void reportRequest(const std::string &trafficClass, int repliesExpected);
-    void reportReply(const std::string &trafficClass, double delay);
+    void reportReply(const std::string &trafficClass, double delay, RatId rat);
 
 
   protected:
@@ -98,6 +98,11 @@ class MultiRatAppManager : public omnetpp::cSimpleModule
         double since = 0.0;
         double residency[(int)RatId::COUNT] = {0};
         TrafficCounters window, total;
+        // B6: the real send->reply delay, by the RAT the request actually went out on - passive
+        // RTT, independent of the probe apparatus (every other RTT figure is probe-derived and
+        // probe-rate-dependent). Fed by reportReply.
+        double delaySumByRat[(int)RatId::COUNT] = {0};
+        long delayCountByRat[(int)RatId::COUNT] = {0};
         // per-class handover, mirroring the default RAT's path; used only when
         // handoverInterrupts_ is true - otherwise rat changes apply immediately as before.
         RatId pendingRat = RatId::NONE;

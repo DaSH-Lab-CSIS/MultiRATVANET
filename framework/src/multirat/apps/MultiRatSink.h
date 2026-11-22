@@ -40,6 +40,13 @@ class MultiRatSink : public inet::ApplicationBase, public inet::UdpSocket::ICall
     long switchesMeasured = 0;
     std::map<int, long> lastSwitchCount;   // per sender: switch epoch already measured
 
+    // B6: per-car breakdown, off by default (see perCarStats parameter) - the pooled counters
+    // above block any per-car fairness or per-car reward signal, since nothing says which car a
+    // received/within-deadline count belongs to.
+    bool perCarStats_ = false;
+    struct PerCar { long received = 0, withinDeadline = 0; long receivedPerRat[(int)RatId::COUNT] = {0}; };
+    std::map<int, PerCar> perCar_;
+
     omnetpp::simsignal_t packetReceivedSignal = -1;
     omnetpp::simsignal_t replySentSignal = -1;
     omnetpp::simsignal_t switchInterruptionSignal = -1;

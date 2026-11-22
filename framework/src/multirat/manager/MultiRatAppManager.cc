@@ -381,7 +381,7 @@ void MultiRatAppManager::reportRequest(const std::string &trafficClass, int repl
     }
 }
 
-void MultiRatAppManager::reportReply(const std::string &trafficClass, double delay)
+void MultiRatAppManager::reportReply(const std::string &trafficClass, double delay, RatId rat)
 {
     Enter_Method_Silent();
     ClassState &c = classes_[trafficClass];
@@ -390,6 +390,11 @@ void MultiRatAppManager::reportReply(const std::string &trafficClass, double del
         t->delaySum += delay;
         if (delay > t->delayMax)
             t->delayMax = delay;
+    }
+    int ri = ratIndex(rat);
+    if (ri >= 0 && ri < (int)RatId::COUNT) {
+        c.delaySumByRat[ri] += delay;
+        ++c.delayCountByRat[ri];
     }
 }
 
@@ -605,9 +610,14 @@ void MultiRatAppManager::finish()
         for (int i = 0; i < (int)RatId::COUNT; ++i)
             classTotal += c.residency[i];
         recordScalar((entry.first + ".switches").c_str(), c.switches);
-        for (int i = 0; i < (int)RatId::COUNT; ++i)
+        for (int i = 0; i < (int)RatId::COUNT; ++i) {
             recordScalar((entry.first + "." + ratName((RatId)i) + ".selectionShare").c_str(),
                     classTotal > 0 ? c.residency[i] / classTotal : 0.0);
+            // B6: passive RTT per (class, RAT) - a free-standing cross-check on probe-derived RTT.
+            if (c.delayCountByRat[i] > 0)
+                recordScalar((entry.first + "." + ratName((RatId)i) + ".replyDelayMean").c_str(),
+                        c.delaySumByRat[i] / c.delayCountByRat[i], "s");
+        }
     }
     recordScalar("handoversTotal", handoverTotal_);
     recordScalar("pingPongTotal", pingPongTotal_);

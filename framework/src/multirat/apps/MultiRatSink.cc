@@ -29,6 +29,7 @@ void MultiRatSink::initialize(int stage)
 
     if (stage == INITSTAGE_LOCAL) {
         deadline = par("deadline");
+        perCarStats_ = par("perCarStats").boolValue();
         packetReceivedSignal = registerSignal("packetReceived");
         replySentSignal = registerSignal("replySent");
         switchInterruptionSignal = registerSignal("switchInterruption");
@@ -66,6 +67,14 @@ void MultiRatSink::socketDataArrived(UdpSocket *, Packet *packet)
         ++withinDeadline;
     if (payload->getRat() >= 0 && payload->getRat() < (int)RatId::COUNT)
         ++receivedPerRat[payload->getRat()];
+    if (perCarStats_) {
+        PerCar &pc = perCar_[payload->getCarId()];
+        ++pc.received;
+        if (deadline > SIMTIME_ZERO && simTime() - payload->getRequestTime() <= deadline)
+            ++pc.withinDeadline;
+        if (payload->getRat() >= 0 && payload->getRat() < (int)RatId::COUNT)
+            ++pc.receivedPerRat[payload->getRat()];
+    }
 
     // First request of a sender's new switch epoch to arrive: the new RAT is now delivering.
     // Measured from the first request the sender put on the new RAT, so idle gaps in the
@@ -133,6 +142,15 @@ void MultiRatSink::finish()
     recordScalar("switchesMeasured", switchesMeasured);
     for (int i = 0; i < (int)RatId::COUNT; ++i)
         recordScalar((std::string(ratName((RatId)i)) + ".packetsReceived").c_str(), receivedPerRat[i]);
+    if (perCarStats_) {
+        for (const auto &entry : perCar_) {
+            std::string prefix = "car[" + std::to_string(entry.first) + "].";
+            recordScalar((prefix + "packetsReceived").c_str(), entry.second.received);
+            recordScalar((prefix + "packetsWithinDeadline").c_str(), entry.second.withinDeadline);
+            for (int i = 0; i < (int)RatId::COUNT; ++i)
+                recordScalar((prefix + ratName((RatId)i) + ".packetsReceived").c_str(), entry.second.receivedPerRat[i]);
+        }
+    }
     ApplicationBase::finish();
 }
 

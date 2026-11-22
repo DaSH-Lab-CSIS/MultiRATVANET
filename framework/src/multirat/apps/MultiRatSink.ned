@@ -27,6 +27,11 @@ simple MultiRatSink like IApp
         string trafficClass = default("safety");
         int localPort;
         double deadline @unit(s) = default(0s);   // 0: no deadline
+        // B6: also record packetsReceived/packetsWithinDeadline/<RAT>.packetsReceived per car
+        // (car[<id>].*), so per-car fairness and per-car reward signals have something to read.
+        // Off by default: adds one scalar write per car per class at finish(), negligible cost,
+        // but kept opt-in so every existing bench stays unaffected unless asked for.
+        bool perCarStats = default(false);
         @signal[packetReceived](type=inet::Packet);
         @signal[replySent](type=inet::Packet);
         @signal[switchInterruption](type=double);

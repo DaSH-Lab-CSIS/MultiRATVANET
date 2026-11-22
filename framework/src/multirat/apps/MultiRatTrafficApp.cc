@@ -192,7 +192,7 @@ void MultiRatTrafficApp::socketDataArrived(UdpSocket *, Packet *packet)
         emit(replyReceivedSignal, packet);
         emit(replyDelaySignal, delay.dbl());
         if (manager)
-            manager->reportReply(trafficClass, delay.dbl());
+            manager->reportReply(trafficClass, delay.dbl(), (RatId)payload->getRat());
     }
     delete packet;
 }
