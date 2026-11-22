@@ -29,10 +29,28 @@
 #define MULTIRATVANET_RELIABLESINRPOLICY_H
 
 #include <cmath>
+#include <cstdio>
 
 #include "policies/IRatSelectionPolicy.h"
 
 namespace multiratvanet {
+
+// Diagnostic only (Phase 0/1b check): how often topPick's reliability gap actually decides the
+// comparison (|d| >= relTie_) versus falls through to the margin-only tie-break, same as Sinr's
+// rule. Process-wide tally, printed once at exit.
+namespace reliable_sinr_diag {
+inline long relDecisive = 0;
+inline long relTieFallthrough = 0;
+struct Printer {
+    ~Printer() {
+        long total = relDecisive + relTieFallthrough;
+        if (total > 0)
+            std::fprintf(stderr, "RELIABLE_SINR_DIAG: decisive=%ld fallthrough=%ld total=%ld (%.1f%% fallthrough)\n",
+                         relDecisive, relTieFallthrough, total, 100.0 * relTieFallthrough / total);
+    }
+};
+inline Printer printer;
+}
 
 class ReliableSinrPolicy : public TimeToTriggerPolicy {
   public:
@@ -132,6 +150,7 @@ class ReliableSinrPolicy : public TimeToTriggerPolicy {
             }
             const RatMetrics &b = metrics[ratIndex(best)];
             double d = reliability(m) - reliability(b);
+            (std::abs(d) >= relTie_ ? reliable_sinr_diag::relDecisive : reliable_sinr_diag::relTieFallthrough)++;
             if (d >= relTie_ || (d > -relTie_ && margin(m) > margin(b)))
                 best = m.id;
         }
